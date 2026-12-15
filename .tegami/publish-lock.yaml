@@ -1,6 +1,6 @@
 core:changelogs:
-  - content: "---\npackages:\n  npm:tegami:\n    type: minor\n---\n\n### Publish npm packages under aliases\n\n`npm.alias` in package options publishes a package under extra names. An alias shares the version, changelog, git tag, and dist-tag of the package:\n\n```ts\ntegami({\n  packages: {\n    \"@acme/ui\": { npm: { alias: [\"acme-ui\"] } },\n  },\n});\n```\n\nEach name is published from the package directory with the manifest name swapped for the duration of the publish, so lifecycle scripts rebuild for every name and a build that reads `package.json` sees the alias. Names the registry already has are skipped, so a retry only publishes what is missing. `tegami npm pretrust` configures trusted publishing for aliases too.\n"
-    filename: 2026-09-03-5b8e1c.md
+  - content: "---\npackages:\n  npm:tegami:\n    type: patch\n---\n\n### Handle npm publish conflicts\n\nRe-check the npm registry when a publish fails with a conflict (such as a previously published or staged version), skipping the package if the version is already visible and showing a clearer error when a version is still staged and not yet visible.\n"
+    filename: 2026-12-15-npm-publish-conflict.md
     v: 0.0.0
 core:packages:
   - id: npm:root
@@ -8,14 +8,14 @@ core:packages:
   - id: npm:docs
     updated: false
   - changelogIds:
-      - 2026-09-03-5b8e1c.md
+      - 2026-12-15-npm-publish-conflict.md
     id: npm:tegami
     updated: true
+  - id: npm:@tegami/dart
+    updated: false
   - id: npm:@tegami/composer
     updated: false
   - id: npm:@tegami/gem
-    updated: false
-  - id: npm:@tegami/dart
     updated: false
   - id: npm:@tegami/gradle
     updated: false
@@ -25,29 +25,29 @@ core:packages:
     updated: false
   - id: npm:@tegami/nuget
     updated: false
-  - id: npm:@tegami/swift
-    updated: false
   - id: npm:@tegami/pip
     updated: false
   - id: npm:@tegami/xml-util
     updated: false
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/swift
     updated: false
   - id: npm:@repo/typescript-config
+    updated: false
+  - id: npm:@tegami/zig
     updated: false
 npm:packages:
   - id: npm:root
   - id: npm:docs
   - id: npm:tegami
+  - id: npm:@tegami/dart
   - id: npm:@tegami/composer
   - id: npm:@tegami/gem
-  - id: npm:@tegami/dart
   - id: npm:@tegami/gradle
   - id: npm:@tegami/hex
   - id: npm:@tegami/maven
   - id: npm:@tegami/nuget
-  - id: npm:@tegami/swift
   - id: npm:@tegami/pip
   - id: npm:@tegami/xml-util
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/swift
   - id: npm:@repo/typescript-config
+  - id: npm:@tegami/zig
