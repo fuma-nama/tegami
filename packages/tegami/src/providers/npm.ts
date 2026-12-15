@@ -1,6 +1,6 @@
 import path from "node:path";
 import * as semver from "semver";
-import { x } from "tinyexec";
+import { x, type Result } from "tinyexec";
 import { detect, type AgentName } from "package-manager-detector";
 import typia from "typia";
 import type { TegamiContext } from "../context";
@@ -95,7 +95,7 @@ export class NpmPublishTask extends PackagePublishTask<NpmPackage> {
     for (const name of pkg.listNames()) {
       if (await isVersionPublished(pkg, pkg.version, name)) continue;
 
-      await publish(this.client, pkg, name, distTag);
+      if ((await publish(this.client, pkg, name, distTag)) === "skipped") continue;
       published = true;
       if (!markLatest) continue;
 
@@ -394,13 +394,44 @@ function depsPolicy(
   };
 }
 
+const PUBLISH_CONFLICT_PATTERN =
+  /previously published|previously staged|already published|EPUBLISHCONFLICT|\bE?409\b/i;
+const STAGED_CONFLICT_PATTERN = /previously staged/i;
+
+async function handlePublishFailure(
+  result: Awaited<Result>,
+  pkg: NpmPackage,
+  name: string,
+  distTag?: string,
+): Promise<"skipped"> {
+  const output = `${result.stdout}\n${result.stderr}`;
+  if (PUBLISH_CONFLICT_PATTERN.test(output)) {
+    if (pkg.version && (await isVersionPublished(pkg, pkg.version, name).catch(() => false))) {
+      return "skipped";
+    }
+  }
+
+  const hint = STAGED_CONFLICT_PATTERN.test(output)
+    ? " This version is staged on the registry but not visible yet — npm may still be processing a previous publish; retry once it appears on the registry."
+    : "";
+  throw execFailure(
+    `Failed to publish ${name}@${pkg.version}${distTag ? ` with dist-tag "${distTag}"` : ""}.${hint}`,
+    result,
+  );
+}
+
 /** publish the package directory as `name`, aliases swap the manifest name for the duration of the publish */
-async function publish(client: AgentName, pkg: NpmPackage, name: string, distTag?: string) {
+async function publish(
+  client: AgentName,
+  pkg: NpmPackage,
+  name: string,
+  distTag?: string,
+): Promise<"published" | "skipped"> {
   if (name === pkg.name) return runPublish(client, pkg, name, distTag);
 
   await pkg.write({ ...pkg.manifest, name });
   try {
-    await runPublish(client, pkg, name, distTag);
+    return await runPublish(client, pkg, name, distTag);
   } finally {
     await pkg.write();
   }
@@ -411,7 +442,7 @@ async function runPublish(
   pkg: NpmPackage,
   name: string,
   distTag?: string,
-): Promise<void> {
+): Promise<"published" | "skipped"> {
   // TODO: remove it when https://github.com/oven-sh/bun/issues/15601 is merged
   if (client === "bun") {
     // `npm publish tarball.tgz` does not run lifecycle scripts, we must run it to align with default behaviours
@@ -442,12 +473,9 @@ async function runPublish(
       },
     });
     if (publishResult.exitCode !== 0) {
-      throw execFailure(
-        `Failed to publish ${name}@${pkg.version}${distTag ? ` with dist-tag "${distTag}"` : ""}.`,
-        publishResult,
-      );
+      return handlePublishFailure(publishResult, pkg, name, distTag);
     }
-    return;
+    return "published";
   }
 
   let command: string;
@@ -478,9 +506,7 @@ async function runPublish(
     },
   });
   if (result.exitCode !== 0) {
-    throw execFailure(
-      `Failed to publish ${name}@${pkg.version}${distTag ? ` with dist-tag "${distTag}"` : ""}.`,
-      result,
-    );
+    return handlePublishFailure(result, pkg, name, distTag);
   }
+  return "published";
 }

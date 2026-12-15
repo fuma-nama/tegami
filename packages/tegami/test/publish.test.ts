@@ -569,6 +569,145 @@ Included again on 2.0.0.
   });
 });
 
+describe("npm publish conflicts", () => {
+  const stagedConflict = JSON.stringify({
+    success: false,
+    error: 'Cannot publish over previously staged version "1.0.1".',
+  });
+
+  test("skips when a staged 409 becomes visible on registry re-check without marking latest", async () => {
+    const { cwd, lockPath } = await createPublishFixture();
+    await writePublishLock(cwd, {
+      path: lockPath,
+      packages: [{ id: "npm:@acme/core", updated: true }],
+      npm: [{ id: "npm:@acme/core", distTag: "latest" }],
+      markLatest: ["npm:@acme/core"],
+    });
+
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ versions: { "1.0.1": {} } }), { status: 200 }),
+      );
+
+    exec.mockResolvedValue(
+      execResult({
+        exitCode: 1,
+        stderr: `ERR_PNPM_FAILED_TO_PUBLISH: Failed to publish package @acme/core@1.0.1 (status 409 Conflict): ${stagedConflict}`,
+      }),
+    );
+
+    const context = await createResolvedContext({ cwd, lockPath });
+    const plan = await publishFixture(context, { dryRun: false });
+
+    expect(plan.packages.get("npm:@acme/core")?.publishResult).toEqual({ type: "skipped" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(exec.mock.calls.every(([, args]) => args?.at(0) !== "dist-tag")).toBe(true);
+  });
+
+  test("skips when a previously published conflict is confirmed on registry re-check", async () => {
+    const { cwd, lockPath } = await createPublishFixture();
+
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ versions: { "1.0.1": {} } }), { status: 200 }),
+      );
+
+    exec.mockResolvedValue(
+      execResult({
+        exitCode: 1,
+        stderr:
+          "npm error code E403\nnpm error 403 You cannot publish over the previously published versions: 1.0.1.",
+      }),
+    );
+
+    const context = await createResolvedContext({ cwd, lockPath });
+    const plan = await publishFixture(context, { dryRun: false });
+
+    expect(plan.packages.get("npm:@acme/core")?.publishResult).toEqual({ type: "skipped" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("fails with staged hint when a 409 version is still not visible on re-check", async () => {
+    const { cwd, lockPath } = await createPublishFixture();
+
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }));
+
+    exec.mockResolvedValue(
+      execResult({
+        exitCode: 1,
+        stderr: `Failed to publish package @acme/core@1.0.1 (status 409 Conflict): ${stagedConflict}`,
+      }),
+    );
+
+    const context = await createResolvedContext({ cwd, lockPath });
+    const plan = await initPublishPlan(context, {});
+    if (!plan) throw new Error("missing plan");
+    await runPreflights(context, plan);
+
+    await expect(runPublishPlan(context, plan)).rejects.toThrow(
+      /Failed to publish @acme\/core@1\.0\.1 with dist-tag "latest"\. This version is staged on the registry but not visible yet/,
+    );
+
+    expect(plan.packages.get("npm:@acme/core")?.publishResult).toMatchObject({
+      type: "failed",
+      error: expect.stringContaining(
+        'Failed to publish @acme/core@1.0.1 with dist-tag "latest". This version is staged on the registry but not visible yet',
+      ),
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  test("handles staged 409 identically through the bun client", async () => {
+    const { cwd, lockPath } = await createPublishFixture();
+
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ versions: { "1.0.1": {} } }), { status: 200 }),
+      );
+
+    exec.mockImplementation((command, args = []) => {
+      if (command === "bun" && args.at(0) === "pm") return commandResult();
+      if (command === "npm" && args.at(0) === "publish") {
+        return commandResult({
+          exitCode: 1,
+          stderr: `npm error 409 Conflict: ${stagedConflict}`,
+        });
+      }
+      throw new Error(`Unexpected command: ${command} ${args.join(" ")}`);
+    });
+
+    const context = await createResolvedContext({ cwd, lockPath, npm: { client: "bun" } });
+    const skippedPlan = await publishFixture(context, { dryRun: false });
+    expect(skippedPlan.packages.get("npm:@acme/core")?.publishResult).toEqual({ type: "skipped" });
+
+    fetchMock
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }));
+
+    await expect(publishFixture(context, { dryRun: false })).rejects.toThrow(
+      /Failed to publish @acme\/core@1\.0\.1 with dist-tag "latest"\. This version is staged on the registry but not visible yet/,
+    );
+  });
+
+  test("does not re-check the registry on non-conflict publish failures", async () => {
+    const { cwd, lockPath } = await createPublishFixture();
+
+    exec.mockResolvedValue(execResult({ exitCode: 1, stderr: "publish failed" }));
+
+    const context = await createResolvedContext({ cwd, lockPath });
+
+    await expect(publishFixture(context, { dryRun: false })).rejects.toThrow(
+      'Failed to publish @acme/core@1.0.1 with dist-tag "latest".\n(exit 1)\npublish failed',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("npm aliases", () => {
   const alias = { packages: { "@acme/core": { npm: { alias: ["acme-core"] } } } };
 
