@@ -1,3 +1,9 @@
+## tegami@1.5.1
+
+### Handle npm publish conflicts
+
+Re-check the npm registry when a publish fails with a conflict (such as a previously published or staged version), skipping the package if the version is already visible and showing a clearer error when a version is still staged and not yet visible.
+
 ## tegami@1.5.0
 
 ### Publish npm packages under aliases
