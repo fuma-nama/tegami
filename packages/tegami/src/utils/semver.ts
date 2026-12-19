@@ -62,6 +62,18 @@ export function maxBump(a: BumpType, b: BumpType): BumpType {
   return b;
 }
 
+/**
+ * Below 1.0.0, caret ranges already treat a minor (`0.x`) or patch (`0.0.x`) bump as breaking, so
+ * reaching `1.0.0` is left to an explicit changelog.
+ */
+export function capPreStableBump(type: BumpType, version: string | undefined): BumpType {
+  const parsed = version ? parse(version) : null;
+  if (!parsed || parsed.major > 0) return type;
+
+  const cap = parsed.minor > 0 ? "minor" : "patch";
+  return WEIGHTS[type] > WEIGHTS[cap] ? cap : type;
+}
+
 export function bumpName(bumpType: BumpType) {
   return NAMES[bumpType];
 }

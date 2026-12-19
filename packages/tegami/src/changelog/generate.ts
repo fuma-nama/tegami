@@ -1,6 +1,6 @@
 import { x } from "tinyexec";
 import type { TegamiContext } from "../context";
-import { bumpDepth, maxBump, type BumpType } from "../utils/semver";
+import { bumpDepth, capPreStableBump, maxBump, type BumpType } from "../utils/semver";
 import {
   conventionalCommitToBump,
   createConventionalCommitParser,
@@ -52,7 +52,12 @@ export async function generateFromCommits(
       bumpType = maxBump(change.type, bumpType);
     }
 
-    const packageBumpMap = Object.fromEntries(packageNames.map((name) => [name, bumpType]));
+    const packageBumpMap = Object.fromEntries(
+      packageNames.map((name) => [
+        name,
+        capPreStableBump(bumpType, context.graph.getByName(name)[0]?.version),
+      ]),
+    );
     const content = renderChangelog(
       { packages: packageBumpMap },
       changes

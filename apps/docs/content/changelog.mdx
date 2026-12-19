@@ -65,6 +65,12 @@ pnpm tegami
 
 Workspaces with a single package skip the package selector, choose `auto-generate from commits` in the release type prompt instead.
 
+<Callout title="Versions below 1.0.0">
+
+Generated changelogs never bump a package to `1.0.0`. Caret ranges already treat these bumps as breaking, so a breaking change bumps `0.2.3` to `0.3.0`, and every change bumps `0.0.1` to `0.0.2`. To release `1.0.0`, write a changelog file with a `major` bump.
+
+</Callout>
+
 ## Package references
 
 Values in `packages` can be:

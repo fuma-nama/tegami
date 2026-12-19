@@ -8,6 +8,7 @@ import {
   createConventionalCommitParser,
 } from "../src/utils/conventional-commit";
 import { PackageGraph, WorkspacePackage } from "../src/graph";
+import { capPreStableBump } from "../src/utils/semver";
 import { tegami } from "../src";
 import type { CommitChangelog } from "../src/changelog/generate";
 import { getPendingPackageIds } from "./helpers/draft";
@@ -86,6 +87,13 @@ describe("conventional commits", () => {
     expect(conventionalCommitToBump("revert", false)).toBe("patch");
     expect(conventionalCommitToBump("chore", false)).toBeUndefined();
     expect(conventionalCommitToBump("feat", true)).toBe("major");
+  });
+
+  test("caps bumps below 1.0.0", () => {
+    expect(capPreStableBump("major", "0.0.0")).toBe("patch");
+    expect(capPreStableBump("major", "0.0.1")).toBe("patch");
+    expect(capPreStableBump("major", "0.2.3")).toBe("minor");
+    expect(capPreStableBump("major", "1.2.3")).toBe("major");
   });
 
   test("resolves scopes with a cached short-name index", () => {
@@ -190,6 +198,23 @@ describe("createChangelog", () => {
     `);
   });
 
+  test("breaking changes stay below 1.0.0", async () => {
+    const cwd = await createWorkspace("0.2.3");
+    tempDirs.push(cwd);
+    exec.mockImplementation((_command, args = []) => {
+      if (args[0] === "describe") {
+        return Promise.resolve(result({ stdout: "v0.2.3\n" })) as unknown as ReturnType<typeof x>;
+      }
+
+      return Promise.resolve(
+        result({ stdout: record("abc123", "feat(core)!: drop legacy api", "") }),
+      ) as unknown as ReturnType<typeof x>;
+    });
+
+    const [created] = await tegami({ cwd }).generateChangelog({ write: false });
+    expect(created?.packages).toEqual({ "@acme/core": "minor" });
+  });
+
   test("draft auto-generates changelogs when conventionalCommits is enabled", async () => {
     const cwd = await createWorkspace();
     tempDirs.push(cwd);
@@ -220,7 +245,7 @@ describe("createChangelog", () => {
   });
 });
 
-async function createWorkspace(): Promise<string> {
+async function createWorkspace(coreVersion = "1.0.0"): Promise<string> {
   const cwd = await mkdtemp(join(tmpdir(), "tegami-changelog-"));
 
   await mkdir(join(cwd, "packages/core"), { recursive: true });
@@ -228,7 +253,7 @@ async function createWorkspace(): Promise<string> {
   await writeFile(join(cwd, "pnpm-workspace.yaml"), `packages:\n  - "packages/*"\n`);
   await writeJson(join(cwd, "packages/core/package.json"), {
     name: "@acme/core",
-    version: "1.0.0",
+    version: coreVersion,
   });
   await writeJson(join(cwd, "packages/ui/package.json"), {
     name: "@acme/ui",
