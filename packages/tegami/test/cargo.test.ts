@@ -114,6 +114,44 @@ Note.
     );
   });
 
+  test.each([
+    [
+      "acme_rs",
+      "## acme_js@1.1.0\n\n### Feature\n\nNote.\n\n## acme_rs@1.1.0\n\n### Feature\n\nNote.",
+    ],
+    // same name in both registries: the same entry, listed once
+    ["acme_js", "## acme_js@1.1.0\n\n### Feature\n\nNote."],
+  ])(
+    "writes one changelog for a package.json and the crate %s next to it",
+    async (crate, entries) => {
+      const cwd = await mkdtemp(join(tmpdir(), "tegami-cargo-shared-"));
+      tempDirs.push(cwd);
+
+      await mkdir(join(cwd, ".tegami"));
+      await writeJson(join(cwd, "package.json"), { name: "acme_js", version: "1.0.0" });
+      await writeFile(join(cwd, "Cargo.toml"), `[package]\nname = "${crate}"\nversion = "1.0.0"\n`);
+      await writeFile(join(cwd, "CHANGELOG.md"), "## 1.0.0\n");
+      await writeFile(
+        join(cwd, ".tegami/change.md"),
+        `---
+packages:
+  npm:acme_js: minor
+  cargo:${crate}: minor
+---
+
+## Feature
+
+Note.
+`,
+      );
+
+      const draft = await withCargo({ cwd }).draft();
+      await draft.apply();
+
+      expect(await readFile(join(cwd, "CHANGELOG.md"), "utf8")).toBe(`${entries}\n\n## 1.0.0\n`);
+    },
+  );
+
   test("writes a mixed npm and cargo publish lock", async () => {
     const cwd = await createMixedWorkspace();
     tempDirs.push(cwd);

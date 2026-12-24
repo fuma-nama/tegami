@@ -194,11 +194,21 @@ export class Draft {
 
       const updatedChangelogs = this.applyReplays(snapshots);
       const writes: Awaitable<void>[] = [];
+      /** packages in the same directory share a file */
+      const changelogFiles = new Map<string, [WorkspacePackage, PackageDraft][]>();
 
       for (const [id, packageDraft] of this.packages) {
         const pkg = graph.get(id);
-        if (!pkg) continue;
-        writes.push(this.appendChangelog(pkg, packageDraft));
+        if (!pkg || !packageDraft.changelogs?.length) continue;
+
+        const file = join(pkg.path, "CHANGELOG.md");
+        const packages = changelogFiles.get(file);
+        if (packages) packages.push([pkg, packageDraft]);
+        else changelogFiles.set(file, [[pkg, packageDraft]]);
+      }
+
+      for (const [file, packages] of changelogFiles) {
+        writes.push(this.prependChangelog(file, packages));
       }
 
       for (const entry of this.changelogs.values()) {
@@ -360,19 +370,26 @@ export class Draft {
     return updated;
   }
 
-  private async appendChangelog(pkg: WorkspacePackage, draft: PackageDraft): Promise<void> {
-    if (!draft.changelogs || draft.changelogs.length === 0) return;
+  private async prependChangelog(
+    file: string,
+    packages: [WorkspacePackage, PackageDraft][],
+  ): Promise<void> {
     const { generator = simpleGenerator() } = this.context.options;
 
-    const generated = await generator.generate.call(this.context, {
-      pkg,
-      packageDraft: draft,
-      draft: this,
-    });
+    const generated = await Promise.all(
+      packages.map(async ([pkg, packageDraft]) => {
+        const content = await generator.generate.call(this.context, {
+          pkg,
+          packageDraft,
+          draft: this,
+        });
+        return content.trim();
+      }),
+    );
 
-    const path = join(pkg.path, "CHANGELOG.md");
-    const existing = await readFile(path, "utf8").catch(() => "");
-    await writeFile(path, `${generated.trim()}\n\n${existing}`.trimEnd() + "\n");
+    const existing = await readFile(file, "utf8").catch(() => "");
+    // a package published to multiple registries generates the same entry for each
+    await writeFile(file, [...new Set(generated), existing].join("\n\n").trimEnd() + "\n");
   }
 
   /** {@link apply} but for `await using` syntax */
