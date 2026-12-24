@@ -1,17 +1,17 @@
 core:changelogs:
-  - content: "---\npackages:\n  npm:tegami:\n    type: minor\n---\n\n### Keep generated bumps below 1.0.0\n\nChangelogs generated from conventional commits no longer bump a `0.x` package to `1.0.0`. A breaking change bumps `0.2.3` to `0.3.0`, and every change bumps `0.0.1` to `0.0.2`, matching how caret ranges treat these versions. A changelog file with a `major` bump still releases `1.0.0`.\n"
-    filename: 2026-12-19-pre-stable-bumps.md
+  - content: "---\npackages:\n  npm:tegami:\n    type: patch\n---\n\n### Keep the changelog entries of packages in the same directory\n\n`CHANGELOG.md` now has the entry of every package in its directory, such as an npm package and a crate. Packages with identical entries share one.\n"
+    filename: 2026-12-24-shared-changelog-file.md
     v: 0.0.0
 core:packages:
   - id: npm:root
     updated: false
+  - id: npm:docs
+    updated: false
   - changelogIds:
-      - 2026-12-19-pre-stable-bumps.md
+      - 2026-12-24-shared-changelog-file.md
     id: npm:tegami
     updated: true
-  - id: npm:@tegami/dart
-    updated: false
-  - id: npm:docs
+  - id: npm:@tegami/composer
     updated: false
   - id: npm:@tegami/gem
     updated: false
@@ -19,35 +19,35 @@ core:packages:
     updated: false
   - id: npm:@tegami/hex
     updated: false
-  - id: npm:@tegami/composer
-    updated: false
   - id: npm:@tegami/maven
     updated: false
-  - id: npm:@tegami/pip
+  - id: npm:@tegami/dart
     updated: false
   - id: npm:@tegami/nuget
     updated: false
-  - id: npm:@tegami/swift
+  - id: npm:@tegami/pip
     updated: false
   - id: npm:@tegami/xml-util
     updated: false
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/swift
     updated: false
   - id: npm:@repo/typescript-config
+    updated: false
+  - id: npm:@tegami/zig
     updated: false
 npm:packages:
   - id: npm:root
-  - id: npm:tegami
-  - id: npm:@tegami/dart
   - id: npm:docs
+  - id: npm:tegami
+  - id: npm:@tegami/composer
   - id: npm:@tegami/gem
   - id: npm:@tegami/gradle
   - id: npm:@tegami/hex
-  - id: npm:@tegami/composer
   - id: npm:@tegami/maven
-  - id: npm:@tegami/pip
+  - id: npm:@tegami/dart
   - id: npm:@tegami/nuget
-  - id: npm:@tegami/swift
+  - id: npm:@tegami/pip
   - id: npm:@tegami/xml-util
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/swift
   - id: npm:@repo/typescript-config
+  - id: npm:@tegami/zig
