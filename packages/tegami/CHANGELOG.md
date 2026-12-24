@@ -1,3 +1,9 @@
+## tegami@1.6.1
+
+### Keep the changelog entries of packages in the same directory
+
+`CHANGELOG.md` now has the entry of every package in its directory, such as an npm package and a crate. Packages with identical entries share one.
+
 ## tegami@1.6.0
 
 ### Keep generated bumps below 1.0.0
