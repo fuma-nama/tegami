@@ -1,3 +1,9 @@
+## tegami@1.7.0
+
+### Share one changelog entry in a group
+
+Enable `syncChangelog` on a group to write one `CHANGELOG.md` entry for members in the same directory, such as an npm package and a crate with different names. The entry is titled with the group name and lists the changes of every member released under the same version.
+
 ## tegami@1.6.1
 
 ### Keep the changelog entries of packages in the same directory
