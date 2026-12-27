@@ -37,6 +37,14 @@ When `syncGitTag` is enabled, published packages in the group share one tag like
 
 Without `syncGitTag`, each package gets its own tag (`@acme/core@2.0.0`, `@acme/ui@2.0.0`).
 
+### `syncChangelog`
+
+Packages in the same directory share a `CHANGELOG.md`, such as an npm package and a crate. By default, each package gets its own entry when their names differ.
+
+When `syncChangelog` is enabled, group members in the same directory share one entry titled with the group name, like `acme@2.0.0`. It lists the changes of every member.
+
+Members with different versions still get separate entries, enable `syncBump` to release them together. Members in other directories keep their own `CHANGELOG.md`.
+
 ## When to use groups
 
 Groups work well for:

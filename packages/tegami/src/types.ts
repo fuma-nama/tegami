@@ -83,6 +83,9 @@ export interface GroupOptions {
   /** when multiple packages in the group are published, only one git tag will be created (as well as GitHub release) */
   syncGitTag?: boolean;
 
+  /** when multiple packages in the group share a directory, write one `CHANGELOG.md` entry for those released under the same version */
+  syncChangelog?: boolean;
+
   /** npm-specific options. */
   npm?: SharedNpmOptions;
 

@@ -4,8 +4,12 @@ import { formatPackageVersion } from "../utils/semver";
 export function simpleGenerator(): LogGenerator {
   return {
     generate({ pkg, packageDraft }) {
+      const { group } = pkg;
+      const isShared =
+        group?.options.syncChangelog &&
+        group.packages.some((other) => other !== pkg && other.path === pkg.path);
       const lines = [
-        `## ${formatPackageVersion(pkg.name, pkg.version, packageDraft.npm?.distTag)}`,
+        `## ${formatPackageVersion(isShared ? group.name : pkg.name, pkg.version, packageDraft.npm?.distTag)}`,
         "",
       ];
 
