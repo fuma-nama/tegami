@@ -1,6 +1,6 @@
 core:changelogs:
-  - content: "---\npackages:\n  npm:tegami:\n    type: patch\n---\n\n### Keep the changelog entries of packages in the same directory\n\n`CHANGELOG.md` now has the entry of every package in its directory, such as an npm package and a crate. Packages with identical entries share one.\n"
-    filename: 2026-12-24-shared-changelog-file.md
+  - content: "---\npackages:\n  npm:tegami:\n    type: minor\n---\n\n### Share one changelog entry in a group\n\nEnable `syncChangelog` on a group to write one `CHANGELOG.md` entry for members in the same directory, such as an npm package and a crate with different names. The entry is titled with the group name and lists the changes of every member released under the same version.\n"
+    filename: 2026-12-28-sync-changelog.md
     v: 0.0.0
 core:packages:
   - id: npm:root
@@ -8,10 +8,12 @@ core:packages:
   - id: npm:docs
     updated: false
   - changelogIds:
-      - 2026-12-24-shared-changelog-file.md
+      - 2026-12-28-sync-changelog.md
     id: npm:tegami
     updated: true
   - id: npm:@tegami/composer
+    updated: false
+  - id: npm:@tegami/dart
     updated: false
   - id: npm:@tegami/gem
     updated: false
@@ -21,33 +23,31 @@ core:packages:
     updated: false
   - id: npm:@tegami/maven
     updated: false
-  - id: npm:@tegami/dart
-    updated: false
   - id: npm:@tegami/nuget
     updated: false
   - id: npm:@tegami/pip
     updated: false
-  - id: npm:@tegami/xml-util
+  - id: npm:@tegami/zig
     updated: false
   - id: npm:@tegami/swift
     updated: false
   - id: npm:@repo/typescript-config
     updated: false
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/xml-util
     updated: false
 npm:packages:
   - id: npm:root
   - id: npm:docs
   - id: npm:tegami
   - id: npm:@tegami/composer
+  - id: npm:@tegami/dart
   - id: npm:@tegami/gem
   - id: npm:@tegami/gradle
   - id: npm:@tegami/hex
   - id: npm:@tegami/maven
-  - id: npm:@tegami/dart
   - id: npm:@tegami/nuget
   - id: npm:@tegami/pip
-  - id: npm:@tegami/xml-util
+  - id: npm:@tegami/zig
   - id: npm:@tegami/swift
   - id: npm:@repo/typescript-config
-  - id: npm:@tegami/zig
+  - id: npm:@tegami/xml-util
