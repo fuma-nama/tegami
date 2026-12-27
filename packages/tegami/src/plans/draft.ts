@@ -208,7 +208,7 @@ export class Draft {
       }
 
       for (const [file, packages] of changelogFiles) {
-        writes.push(this.prependChangelog(file, packages));
+        writes.push(this.prependChangelog(file, mergeGroupChangelogs(packages)));
       }
 
       for (const entry of this.changelogs.values()) {
@@ -425,6 +425,29 @@ export async function createDraft(
   draft.addChangelog(...changelogs);
 
   return draft;
+}
+
+/** Merge the packages of `syncChangelog` groups released under the same version, `packages` must share a changelog file. */
+function mergeGroupChangelogs(
+  packages: [WorkspacePackage, PackageDraft][],
+): [WorkspacePackage, PackageDraft][] {
+  const out: [WorkspacePackage, PackageDraft][] = [];
+
+  for (const [pkg, draft] of packages) {
+    const merged =
+      pkg.group?.options.syncChangelog &&
+      out.find(([other]) => other.group === pkg.group && other.version === pkg.version)?.[1];
+
+    if (merged) {
+      merged.npm ??= draft.npm;
+      for (const entry of draft.changelogs ?? []) attachChangelog(merged, entry);
+    } else {
+      // copied because the original drafts are still written to the publish lock per package
+      out.push([pkg, { ...draft, changelogs: draft.changelogs?.slice() }]);
+    }
+  }
+
+  return out;
 }
 
 function attachChangelog(draft: PackageDraft, entry: ChangelogEntry) {

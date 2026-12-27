@@ -152,6 +152,60 @@ Note.
     },
   );
 
+  test.each([
+    [
+      "the same version",
+      "1.0.0",
+      "## acme@1.1.0\n\n### Shared\n\nShared note.\n\n### Crate only\n\nCrate note.",
+    ],
+    [
+      "different versions",
+      "2.0.0",
+      "## acme@1.1.0\n\n### Shared\n\nShared note.\n\n## acme@2.1.0\n\n### Shared\n\nShared note.\n\n### Crate only\n\nCrate note.",
+    ],
+  ])("syncs the changelog of group members with %s", async (_, crateVersion, entries) => {
+    const cwd = await mkdtemp(join(tmpdir(), "tegami-cargo-sync-changelog-"));
+    tempDirs.push(cwd);
+
+    await mkdir(join(cwd, ".tegami"));
+    await mkdir(join(cwd, "packages/ui"), { recursive: true });
+    await writeJson(join(cwd, "package.json"), {
+      name: "acme_js",
+      version: "1.0.0",
+      workspaces: ["packages/*"],
+    });
+    await writeJson(join(cwd, "packages/ui/package.json"), { name: "acme_ui", version: "1.0.0" });
+    await writeFile(
+      join(cwd, "Cargo.toml"),
+      `[package]\nname = "acme_rs"\nversion = "${crateVersion}"\n`,
+    );
+    await writeFile(
+      join(cwd, ".tegami/a.md"),
+      `---\npackages:\n  "group:acme": minor\n---\n\n## Shared\n\nShared note.\n`,
+    );
+    await writeFile(
+      join(cwd, ".tegami/b.md"),
+      `---\npackages:\n  cargo:acme_rs: patch\n---\n\n## Crate only\n\nCrate note.\n`,
+    );
+
+    const draft = await withCargo({
+      cwd,
+      groups: { acme: { syncChangelog: true } },
+      packages: {
+        acme_js: { group: "acme" },
+        acme_rs: { group: "acme" },
+        acme_ui: { group: "acme" },
+      },
+    }).draft();
+    await draft.apply();
+
+    expect(await readFile(join(cwd, "CHANGELOG.md"), "utf8")).toBe(`${entries}\n`);
+    expect(await readFile(join(cwd, "packages/ui/CHANGELOG.md"), "utf8")).toBe(
+      "## acme_ui@1.1.0\n\n### Shared\n\nShared note.\n",
+    );
+    expect(draft.getPackageDraft("npm:acme_js")?.changelogs).toHaveLength(1);
+  });
+
   test("writes a mixed npm and cargo publish lock", async () => {
     const cwd = await createMixedWorkspace();
     tempDirs.push(cwd);
